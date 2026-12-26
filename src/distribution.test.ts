@@ -55,8 +55,10 @@ describe('distribution metadata', () => {
     expect(readme).toContain('npx springboot-generator-cli@latest');
     expect(readmeZh).toContain(installCommand);
     expect(skill).toContain('name: springboot-generator');
+    expect(skill).toContain('license: MIT');
     expect(skill).toContain('ddd-modulith');
     expect(skill).toContain('--fields');
+    expect(skill).toContain('--preset team-auth-core');
     expect(usage).toContain('npx springboot-generator-cli@latest');
     expect(usage).toContain('node dist/cli.js');
     expect(openaiConfig.interface?.display_name).toBe('SpringBoot Generator');

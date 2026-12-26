@@ -37,6 +37,9 @@ jobs:
       - name: Run tests
         run: npx vitest run
 
+      - name: Lint
+        run: npm run lint
+
       - name: Check npm package contents
         run: npm pack --dry-run
 

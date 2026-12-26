@@ -1,5 +1,3 @@
-# SpringBoot Generator CLI
-
 <p align="center">
   <a href="./README_zh.md">
     <img src="https://img.shields.io/badge/Read%20in%20Chinese-README_zh.md-1677ff?style=for-the-badge" alt="Read in Chinese" />
@@ -7,7 +5,7 @@
 </p>
 
 <p align="center">
-  <strong>AI-friendly, compile-safe Spring Boot scaffolding with DDD-friendly defaults, a Modulith-ready layout, and an installable Codex skill.</strong>
+  <img src="./assets/readme/hero.svg" width="100%" alt="SpringBoot Generator CLI — compile-safe DDD/Modulith scaffolding. Run sg new demo-app, then sg g module User." />
 </p>
 
 <p align="center">
@@ -19,113 +17,95 @@
   <img src="https://img.shields.io/badge/CI-GitHub%20Actions-2088FF?logo=githubactions&logoColor=white" alt="CI GitHub Actions" />
 </p>
 
-<p align="center">
-  <a href="#overview">Overview</a> ·
-  <a href="#why-this-structure">Why this structure</a> ·
-  <a href="#features">Features</a> ·
-  <a href="#quick-start">Quick Start</a> ·
-  <a href="#use-with-codex--skillssh">Codex Skill</a> ·
-  <a href="#generated-structure">Generated Structure</a> ·
-  <a href="#commands">Commands</a> ·
-  <a href="#development">Development</a>
-</p>
-
 ---
 
-## Overview
+## What you get
 
-SpringBoot Generator CLI is a TypeScript-based CLI for generating modern Spring Boot projects and business modules.
+`sg` is a CLI that scaffolds a Spring Boot project and generates business modules from one auditable baseline. It does not invent structure from a prompt each time — every command produces the same deterministic, DDD/Modulith-ready layout that is verified to compile.
 
-It defaults to a pragmatic architecture:
+It is designed for two users at once:
 
-- `sg new` creates a fresh Spring Boot project baseline
-- `sg g module` generates feature modules in `api / application / domain / infrastructure`
-- `--style layered` keeps the old layered generators available for compatibility
-- v1 follows Modulith-style package boundaries without forcing Spring Modulith as a hard dependency
-- the CLI is the engine, and the bundled skill is the workflow layer for Codex and similar agents
+- **Engineering teams** that want every new service to start from the same reviewed, repeatable structure instead of ad hoc files.
+- **AI agents** (e.g. Codex) that need a stable, rerunnable primitive instead of one-off generation.
 
-## Why This Structure
+## What it generates
 
-Classic global folders like `controller/`, `service/`, `repository/`, `entity/`, and `dto/` look simple at first, but they usually age badly.
+`sg g module User` produces a feature module organized by business boundary, not by technical layer:
 
-They tend to create:
-
-- scattered feature logic
-- weak module ownership
-- large procedural service classes
-- hard-to-review cross-folder changes
-
-This project makes package-by-feature the default so each business module stays easy to read, test, and extend.
-
-## Why Not Just Ask AI?
-
-AI can generate Spring Boot code, but teams still need stable scaffolding.
-
-- prompts drift, but project structure should not
-- ad hoc output often breaks imports, build files, or persistence wiring
-- agents need deterministic commands they can rerun and verify
-
-This project gives agents a reusable primitive: deterministic, compile-safe Spring Boot structure with a documented CLI and an installable skill.
-
-## Features
-
-- DDD-friendly module scaffolding
-- Modulith-ready package layout
-- Custom business fields via `--fields`
-- Installable skill for Codex and similar agents
-- Legacy layered compatibility mode
-- EJS templates with explicit imports
-- TypeScript tests, CI, and Maven smoke compilation
-- Simple CLI commands with a low learning curve
-
-## Quick Start
-
-### Install
-
-```bash
-npm install
-npm run build
+```text
+user/
+├── api/                    # HTTP entrypoints, request/response models
+│   ├── UserController.java
+│   ├── UserCreateRequest.java
+│   ├── UserUpdateRequest.java
+│   └── UserResponse.java
+├── application/            # use-case orchestration, transaction boundaries
+│   └── UserApplicationService.java
+├── domain/                 # business model and repository abstraction
+│   ├── User.java
+│   └── UserRepository.java
+└── infrastructure/
+    └── persistence/        # persistence and external implementation details
+        ├── UserJpaEntity.java
+        ├── UserJpaRepository.java
+        └── UserRepositoryImpl.java
 ```
 
-### Run locally
+## How it works
 
-```bash
-npm start -- --help
-```
+The CLI is a small TypeScript engine. EJS templates produce the Java sources, and the exact output — class names, package paths, imports — is fixed by the generator. Nothing is left to an LLM's mood:
 
-### Run directly with npx
+<img src="./assets/readme/workflow.svg" width="100%" alt="Deterministic workflow: sg new demo-app, sg g module User, mvn compile — the output is verified to build." />
 
-```bash
-npx springboot-generator-cli@latest --help
-```
+- **Deterministic** — the same command always yields the same structure.
+- **Compile-safe** — CI and `npm run smoke:maven` actually compile a generated project.
+- **Extensible** — presets let a team encode its own golden-path baseline.
+
+## Quick start
 
 ### Create a project
 
 ```bash
+# install from source (until the npm package is published)
+npm install
+npm run build
+npm link
+
+# scaffold a project
 sg new demo-app
 cd demo-app
 ```
 
-Recommended defaults:
+Or run the built CLI directly:
 
-- Style: `ddd-modulith`
-- Java: `21`
-- Spring Boot: `3.5.x`
-- Common starter set: `web`, `jpa`, `validation`, `lombok`, `h2`
+```bash
+node dist/cli.js new demo-app
+```
+
+Once the npm package is published, the CLI is also available without cloning:
+
+```bash
+npx springboot-generator-cli@latest new demo-app
+```
 
 ### Generate a module
 
 ```bash
+# generate a DDD module with default demo fields (name, email)
 sg g module User
-```
 
-With custom business fields:
-
-```bash
+# generate a module with your own business fields
 sg g module Product --fields "name:string,price:decimal,active:boolean"
 ```
 
-### Use legacy compatibility mode
+### Start from a team baseline
+
+```bash
+# team preset: adds security, OpenAPI, unified response, exception handling, JPA auditing
+sg new account-service --preset team-auth-core
+```
+
+### Use legacy layered mode
 
 ```bash
 sg new old-style-app --style layered
@@ -133,98 +113,62 @@ sg g module User --style layered
 sg g controller User --style layered
 ```
 
-## Use With Codex / skills.sh
+## Why not just prompt an AI?
 
-Install the skill:
+An AI can write Spring Boot code, but teams still need a stable scaffold:
+
+- **Prompts drift; structure should not.** Directory layouts, imports, and persistence wiring should not change because the wording of a request changed.
+- **Ad hoc output is risky.** Generated files often break on imports, build files, or wiring.
+- **Agents need repeatable primitives.** A documented command is something an agent can rerun and verify.
+
+This project does not replace AI. It gives AI — and humans — a reusable, auditable starting point: deterministic, compile-safe Spring Boot structure with a documented CLI and an installable skill.
+
+## Use with Codex / skills.sh
 
 ```bash
 npx skills add https://github.com/YIbaikaishui/springboot-generator-cli --skill springboot-generator
 ```
 
-Use it when you want an agent to:
+The bundled skill is a workflow layer that tells agents which command to run and how to verify output. It never invents a second code path — it calls the CLI. During development of this repository, agents can fall back to `node dist/cli.js`.
 
-- scaffold a new Spring Boot project with `ddd-modulith` defaults
-- generate a DDD-friendly module inside an existing codebase
-- prefer stable, compile-safe scaffolding over one-off AI file generation
-
-Skill behavior:
-
-- the CLI is the engine
-- the skill is the distribution and workflow layer
-- the skill prefers `npx springboot-generator-cli@latest`
-- when developing this repo itself, it can fall back to `node dist/cli.js`
-
-## Generated Structure
-
-Default module output:
-
-```text
-user/
-├── api/
-│   ├── UserController.java
-│   ├── UserCreateRequest.java
-│   ├── UserUpdateRequest.java
-│   └── UserResponse.java
-├── application/
-│   └── UserApplicationService.java
-├── domain/
-│   ├── User.java
-│   └── UserRepository.java
-└── infrastructure/
-    └── persistence/
-        ├── UserJpaEntity.java
-        ├── UserJpaRepository.java
-        └── UserRepositoryImpl.java
-```
-
-Responsibilities:
-
-- `api`: HTTP entrypoints and request or response models
-- `application`: use-case orchestration and transaction boundaries
-- `domain`: business model and repository abstraction
-- `infrastructure`: persistence and external implementation details
-
-## Commands
+## Command reference
 
 ### `sg new <name>`
 
 Create a new Spring Boot project.
 
-| Option                        | Description                                                        |
-| ----------------------------- | ------------------------------------------------------------------ |
-| `-p, --package <package>`     | Base package name, default `com.example`                           |
-| `-d, --directory <directory>` | Target directory                                                   |
-| `-s, --style <style>`         | Project style: `ddd-modulith` or `layered`, default `ddd-modulith` |
+| Option | Description |
+| --- | --- |
+| `-p, --package <package>` | Base package name (default `com.example`) |
+| `-d, --directory <directory>` | Target directory |
+| `-s, --style <style>` | Project style: `ddd-modulith` or `layered` (default `ddd-modulith`) |
+| `--preset <preset>` | Project preset: `minimal` or `team-auth-core` |
+
+Preset notes:
+
+- `minimal` keeps the lightweight starter behavior.
+- `team-auth-core` auto-adds `web`, `jpa`, `validation`, `lombok`, `security`, and `openapi`, and falls back to `h2` when no database dependency is chosen.
+- `team-auth-core` emits a **starter skeleton**, not production IAM: `AuthController` returns a placeholder token on purpose. Replace it with real authentication before shipping.
 
 ### `sg generate <type> <name>` / `sg g <type> <name>`
 
-Generate code artifacts.
+Generate a code artifact. Supported types: `module` (recommended), `controller`, `service`, `repository`, `entity`, `dto`. The last five are legacy layered generators kept for compatibility.
 
-Supported types:
+| Option | Description |
+| --- | --- |
+| `-f, --fields <fields>` | Business fields, e.g. `name:string,price:decimal` |
+| `-p, --package <package>` | Package name suffix |
+| `-d, --directory <directory>` | Target directory (default `src/main/java`) |
+| `-m, --module <module>` | Explicit module directory name |
+| `-s, --style <style>` | Module style: `ddd-modulith` or `layered` (default `ddd-modulith`) |
+| `--no-crud` | Skip CRUD-oriented boilerplate |
+| `--no-rest` | Skip REST endpoints |
+| `--no-jpa` | Skip JPA annotations and persistence output |
+| `--no-lombok` | Skip Lombok annotations |
 
-- `module` - recommended
-- `controller` - legacy layered generator
-- `service` - legacy layered generator
-- `repository` - legacy layered generator
-- `entity` - legacy layered generator
-- `dto` - legacy layered generator
+Field rules: format is `name:type`, comma-separated, letters/numbers only, no duplicates. Reserved names `id`, `createdAt`, `updatedAt` are rejected. Leave `--fields` off to get the demo `name`/`email` fields.
 
-| Option                        | Description                                                       |
-| ----------------------------- | ----------------------------------------------------------------- |
-| `-f, --fields <fields>`       | Business fields for modules, e.g. `name:string,price:decimal`     |
-| `-p, --package <package>`     | Package name suffix                                               |
-| `-d, --directory <directory>` | Target directory, default `src/main/java`                         |
-| `-m, --module <module>`       | Explicit module directory name                                    |
-| `-s, --style <style>`         | Module style: `ddd-modulith` or `layered`, default `ddd-modulith` |
-| `--no-crud`                   | Skip CRUD-oriented boilerplate                                    |
-| `--no-rest`                   | Skip REST endpoints                                               |
-| `--no-jpa`                    | Skip JPA-related output                                           |
-| `--no-lombok`                 | Skip Lombok annotations                                           |
-
-Current v1 note:
-
-- `ddd-modulith` intentionally requires the default CRUD + REST + JPA baseline
-- `--no-crud`, `--no-rest`, and `--no-jpa` are currently rejected for DDD modules with a clear CLI message
+> **v1 note:** the `ddd-modulith` generator intentionally keeps the CRUD + REST + JPA baseline. `--no-crud`, `--no-rest`, and `--no-jpa` are rejected for DDD modules with a clear message suggesting `--style layered`. `--no-lombok` is still honored.
 
 ### `sg info`
 
@@ -235,58 +179,55 @@ Inspect the current Spring Boot project and print basic metadata.
 ```bash
 npm install
 npm run build
-npx vitest run
+npx vitest run        # one-shot tests; `npm test` runs in watch mode
+npm run lint
 ```
 
-Smoke compile the generated Maven project:
+Smoke-compile the generated Maven project:
 
 ```bash
 npm run smoke:maven
 ```
 
-If your default `JAVA_HOME` is not Java 21, override it:
+`npm run smoke:maven` requires **Java 21 and Maven on `PATH`**. If your default `JAVA_HOME` is not a JDK 21, override it:
 
 ```bash
+# POSIX
 SMOKE_JAVA_HOME=/path/to/jdk-21 npm run smoke:maven
-```
 
-Windows PowerShell:
-
-```powershell
+# Windows PowerShell
 $env:SMOKE_JAVA_HOME='C:\path\to\jdk-21'
 npm run smoke:maven
 ```
 
-Current CI checks:
+The generated `dist/` is build output — never edit it by hand. Update `src/` or the matching EJS template in `templates/`, then rebuild.
 
-- `npm run build`
-- `npx vitest run`
-- `npm run smoke:maven`
-- `npm pack --dry-run`
-
-## Repository Layout
+## Repository layout
 
 ```text
 src/
 ├── cli.ts
-├── commands/
-├── generators/
-├── templates/
+├── commands/       # CLI command handlers
+├── generators/     # module + legacy layered generators
+├── presets/        # team preset definitions (team-auth-core)
+├── templates/      # EJS template rendering engine
 ├── types/
 └── utils/
 
-templates/
+templates/          # raw EJS templates (not compiled)
 ├── ddd/
 └── *.ejs
+
+skills/springboot-generator/   # bundled agent workflow layer
 ```
 
 ## Roadmap
 
-- optional Spring Modulith starter support
-- richer aggregate and domain event templates
-- stricter port and adapter generation mode
-- richer test template generation
-- customizable template preset system
+- Optional Spring Modulith starter support
+- Richer aggregate and domain event templates
+- Stricter port and adapter generation mode
+- Richer test template generation
+- Customizable template preset system
 
 ## License
 
