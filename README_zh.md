@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <strong>面向 AI 工作流、可编译验证的 Spring Boot 脚手架工具，默认采用 DDD 友好和 Modulith Ready 的结构，并提供可安装的 Codex Skill。</strong>
+  <strong>面向 AI 工作流、可编译验证的 Spring Boot 团队脚手架工具，默认采用 DDD 友好和 Modulith Ready 的结构，并逐步提供团队黄金路径 preset。</strong>
 </p>
 
 <p align="center">
@@ -43,6 +43,7 @@ SpringBoot Generator CLI 是一个基于 TypeScript 的命令行工具，用来�
 - `--style layered` 保留旧式分层生成方式，方便兼容历史项目
 - 第一版采用 Modulith 风格的包组织，但不强制引入 Spring Modulith 依赖
 - CLI 是核心执行引擎，附带的 Skill 是给 Codex 等 agent 用的工作流封装层
+- 当前产品方向正在从“通用代码生成”收敛到“团队黄金路径项目启动器”
 
 ## 为什么这样组织
 
@@ -67,6 +68,19 @@ AI 可以生成 Spring Boot 代码，但团队仍然需要稳定脚手架。
 
 这个项目的价值不是替代 AI，而是给 AI 和 agent 提供一个可复用的基础能力：确定性的、可编译验证的 Spring Boot 结构生成。
 
+## 当前产品方向
+
+这个项目最有意义的形态，不是继续做一个泛化的代码生成器，而是做成一个团队启动器。
+
+近期重点是：
+
+- 让 `sg new` 成为最核心的产品入口
+- 把新项目初始化收敛成可重复的团队基线
+- 优先补 preset 驱动的基础设施，而不是继续增加零散生成器
+- 第一套 preset 聚焦 `team-auth-core`，覆盖鉴权或用户基础设施与工程治理基线
+
+也就是说，核心价值不是“多生成几个 Java 文件”，而是“让每个新服务都从同一套可审查、可复用的基线开始”。
+
 ## 特性
 
 - DDD 友好的模块脚手架
@@ -74,6 +88,7 @@ AI 可以生成 Spring Boot 代码，但团队仍然需要稳定脚手架。
 - 通过 `--fields` 自定义业务字段
 - 可安装到 Codex 等 agent 的 Skill
 - 旧式分层模式兼容生成
+- 面向团队黄金路径的 preset 化方向
 - 使用 EJS 模板并显式处理 import
 - 带 TypeScript 测试、CI 和 Maven 冒烟编译
 - 命令简单，学习成本低
@@ -85,6 +100,7 @@ AI 可以生成 Spring Boot 代码，但团队仍然需要稳定脚手架。
 ```bash
 npm install
 npm run build
+npm link        # 让 `sg` 命令可用；不执行 link 时可用 `node dist/cli.js`
 ```
 
 ### 本地运行
@@ -96,6 +112,7 @@ npm start -- --help
 ### 直接通过 npx 运行
 
 ```bash
+# ⚠️ npm 包尚未发布，此命令在发布后才可用；在此之前请用上面的本地构建
 npx springboot-generator-cli@latest --help
 ```
 
@@ -106,12 +123,20 @@ sg new demo-app
 cd demo-app
 ```
 
+初始化第一套团队型 preset：
+
+```bash
+sg new account-service --preset team-auth-core
+cd account-service
+```
+
 推荐默认值：
 
 - 风格：`ddd-modulith`
 - Java：`21`
 - Spring Boot：`3.5.x`
 - 常见 starter：`web`、`jpa`、`validation`、`lombok`、`h2`
+- 团队 preset：`team-auth-core` 会补上 security、OpenAPI 和工程治理基础文件
 
 ### 生成模块
 
@@ -144,6 +169,7 @@ npx skills add https://github.com/YIbaikaishui/springboot-generator-cli --skill 
 适用场景：
 
 - 让 agent 生成新的 Spring Boot 项目骨架
+- 通过 `sg new --preset team-auth-core` 初始化团队基线
 - 在现有项目里生成 DDD 风格业务模块
 - 希望优先使用稳定、可编译验证的脚手架，而不是一次性 AI 输出
 
@@ -190,11 +216,18 @@ user/
 
 创建一个新的 Spring Boot 项目。
 
-| 选项                          | 说明                                  |
-| ----------------------------- | ------------------------------------- |
-| `-p, --package <package>`     | 基础包名，默认 `com.example`          |
-| `-d, --directory <directory>` | 目标目录                              |
-| `-s, --style <style>`         | 项目风格：`ddd-modulith` 或 `layered` |
+| 选项                          | 说明                                               |
+| ----------------------------- | -------------------------------------------------- |
+| `-p, --package <package>`     | 基础包名，默认 `com.example`                       |
+| `-d, --directory <directory>` | 目标目录                                           |
+| `-s, --style <style>`         | 项目风格：`ddd-modulith` 或 `layered`              |
+| `--preset <preset>`           | 项目 preset：`minimal` 或 `team-auth-core`         |
+
+preset 说明：
+
+- `minimal` 保持当前轻量启动骨架
+- `team-auth-core` 会加入 security、OpenAPI、统一响应、全局异常、JPA 审计和请求日志基础文件
+- `team-auth-core` 只是**起步骨架，不是生产级 IAM**：`AuthController` 有意返回占位 token，上线前必须替换成真实鉴权逻辑
 
 ### `sg generate <type> <name>` / `sg g <type> <name>`
 

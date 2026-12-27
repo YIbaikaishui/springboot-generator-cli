@@ -1,7 +1,7 @@
 {
   "name": "springboot-generator-cli",
   "version": "1.0.0",
-  "description": "An AI-friendly, compile-safe Spring Boot scaffolding core with DDD-friendly defaults",
+  "description": "Team-ready Spring Boot scaffolding CLI with DDD/Modulith defaults and a golden-path team-auth-core preset",
   "license": "MIT",
   "author": "",
   "type": "module",
@@ -36,6 +36,7 @@
     "java",
     "ddd",
     "modulith",
+    "preset",
     "codex",
     "skills",
     "agent",

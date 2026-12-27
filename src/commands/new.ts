@@ -2,6 +2,7 @@ import chalk from 'chalk';
 import inquirer from 'inquirer';
 import path from 'path';
 import fs from 'fs';
+import type { DistinctQuestion } from 'inquirer';
 import {
   ensureDirectory,
   writeFile,
@@ -9,6 +10,12 @@ import {
 } from '../utils/file.js';
 import { packageToPath, toPascalCase } from '../utils/naming.js';
 import type { GeneratorStyle } from '../types/index.js';
+import {
+  applyProjectPreset,
+  resolveDependenciesForPreset,
+  resolveProjectPreset,
+} from '../presets/index.js';
+import type { NewProjectAnswers } from '../presets/types.js';
 
 const DEFAULT_SPRING_BOOT_VERSION = '3.5.13';
 const PREVIOUS_SPRING_BOOT_VERSION = '3.4.12';
@@ -19,13 +26,7 @@ interface NewProjectOptions {
   package: string;
   directory?: string;
   style?: GeneratorStyle;
-}
-
-interface ProjectAnswers {
-  buildTool: string;
-  javaVersion: string;
-  springBootVersion: string;
-  dependencies: string[];
+  preset?: string;
 }
 
 export async function newCommand(
@@ -33,12 +34,33 @@ export async function newCommand(
   options: NewProjectOptions,
 ): Promise<void> {
   const style = normalizeStyle(options.style);
+  const presetFromOptions = options.preset
+    ? resolveProjectPreset(options.preset)
+    : undefined;
 
   console.log(chalk.cyan(`Creating Spring Boot project: ${name}`));
   console.log(chalk.gray(`Style: ${style}`));
+  if (presetFromOptions) {
+    console.log(chalk.gray(`Preset: ${presetFromOptions}`));
+  }
   console.log();
 
-  const answers = await inquirer.prompt<ProjectAnswers>([
+  const promptQuestions: DistinctQuestion<NewProjectAnswers>[] = [];
+
+  if (!presetFromOptions) {
+    promptQuestions.push({
+      type: 'list',
+      name: 'preset',
+      message: 'Project preset:',
+      choices: [
+        { name: 'Minimal starter', value: 'minimal' },
+        { name: 'Team auth core', value: 'team-auth-core' },
+      ],
+      default: 'minimal',
+    });
+  }
+
+  promptQuestions.push(
     {
       type: 'list',
       name: 'buildTool',
@@ -83,7 +105,15 @@ export async function newCommand(
         { name: 'OpenAPI/Swagger', value: 'openapi' },
       ],
     },
-  ]);
+  );
+
+  const answers = await inquirer.prompt<NewProjectAnswers>(promptQuestions);
+  const preset = presetFromOptions ?? resolveProjectPreset(answers.preset);
+  const resolvedAnswers: NewProjectAnswers = {
+    ...answers,
+    preset,
+    dependencies: resolveDependenciesForPreset(answers.dependencies, preset),
+  };
 
   const packageName = options.package || 'com.example';
   const projectDir = options.directory
@@ -119,21 +149,33 @@ export async function newCommand(
   ensureDirectory(testJavaPath);
   ensureDirectory(testResourcesPath);
 
-  if (answers.buildTool === 'Maven') {
-    generatePomXml(projectDir, name, packageName, answers);
+  if (resolvedAnswers.buildTool === 'Maven') {
+    generatePomXml(projectDir, name, packageName, resolvedAnswers);
   } else {
-    generateBuildGradle(projectDir, name, packageName, answers);
+    generateBuildGradle(projectDir, name, packageName, resolvedAnswers);
   }
 
-  generateApplicationYml(mainResourcesPath, name, packageName, answers);
+  generateApplicationYml(mainResourcesPath, name, packageName, resolvedAnswers);
   generateApplicationClass(mainJavaPath, packageName, name);
   generateHealthController(mainJavaPath, packageName, style);
+  applyProjectPreset(preset, {
+    name,
+    packageName,
+    packagePath,
+    projectDir,
+    mainJavaPath,
+    mainResourcesPath,
+    testJavaPath,
+    testResourcesPath,
+    style,
+    answers: resolvedAnswers,
+  });
 
   console.log(chalk.green('\n✓ Project created successfully!'));
   console.log();
   console.log(chalk.gray('Next steps:'));
   console.log(chalk.gray(`  cd ${name}`));
-  if (answers.buildTool === 'Maven') {
+  if (resolvedAnswers.buildTool === 'Maven') {
     console.log(chalk.gray('  mvn spring-boot:run'));
   } else {
     console.log(chalk.gray('  gradle bootRun'));
@@ -148,7 +190,7 @@ function generatePomXml(
   projectDir: string,
   name: string,
   packageName: string,
-  answers: ProjectAnswers,
+  answers: NewProjectAnswers,
 ): void {
   const { javaVersion, springBootVersion, dependencies } = answers;
   const dependencyXml = buildMavenDependencies(dependencies);
@@ -276,7 +318,7 @@ function generateBuildGradle(
   projectDir: string,
   _name: string,
   packageName: string,
-  answers: ProjectAnswers,
+  answers: NewProjectAnswers,
 ): void {
   const { javaVersion, springBootVersion, dependencies } = answers;
   const dependencyBlock = buildGradleDependencies(dependencies);
@@ -371,7 +413,7 @@ function generateApplicationYml(
   resourcesPath: string,
   projectName: string,
   packageName: string,
-  answers: ProjectAnswers,
+  answers: NewProjectAnswers,
 ): void {
   const { dependencies } = answers;
 

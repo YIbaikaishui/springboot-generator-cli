@@ -22,6 +22,7 @@ program
   .option('-p, --package <package>', 'base package name', 'com.example')
   .option('-d, --directory <directory>', 'target directory')
   .option('-s, --style <style>', 'project layout style (ddd-modulith|layered)', 'ddd-modulith')
+  .option('--preset <preset>', 'project preset (minimal|team-auth-core)')
   .action(newCommand);
 
 program
@@ -43,4 +44,7 @@ program
 
 program.command('info').description('Display project information').action(infoCommand);
 
-program.parse();
+program.parseAsync().catch((error: unknown) => {
+  console.error(chalk.red(error instanceof Error ? error.message : String(error)));
+  process.exit(1);
+});

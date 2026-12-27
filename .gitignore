@@ -27,3 +27,6 @@ coverage/
 
 # Generated files (for testing)
 test-output/
+
+# Local agent tool runtime state
+.opencode/
