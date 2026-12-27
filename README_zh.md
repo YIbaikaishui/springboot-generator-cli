@@ -58,15 +58,16 @@ SpringBoot Generator CLI 是一个基于 TypeScript 的命令行工具，用来�
 
 这个项目把“按业务模块组织代码”作为默认方式，让每个功能模块都更容易阅读、测试和扩展。
 
-## 为什么不是直接让 AI 生成
+## 为什么 AI 时代仍然需要它（以及为什么适合用）
 
-AI 可以生成 Spring Boot 代码，但团队仍然需要稳定脚手架。
+AI 可以几秒写出一堆 Java 文件，但 **Spring Boot 项目最怕的不是写得慢，而是结构漂移和编译/配置不稳**。这个工具的价值不是替代 AI，而是给人和 Agent 提供一条**确定性的、可编译验证的起跑线**：
 
-- prompt 会漂，但目录结构不应该漂
-- 临时生成的输出经常在 import、构建文件、持久化 wiring 上不稳定
-- agent 需要可重复执行、可验证的命令，而不是每次重新发明结构
+- **prompt 会漂，工程基线不能漂**：每次靠对话让 AI 初始化 Spring Boot，包名、分层、异常处理、统一响应、Security 配置和 JPA 审计都很容易换一套写法。`sg new` 与 `sg g module` 把团队约定固化成命令。
+- **Java 生态容错率低，编译安全比“写得快”重要**：一个漏掉的注解、import、Maven 依赖或持久层 wiring 就够让 AI 反复修几轮。这里的模板都经过 `smoke:maven` 编译验证，生成即能跑通 `mvn compile`。
+- **省 Token、降审查成本**：把机械的 DDD/Modulith 目录、Controller/Service/Repository/Entity 骨架和 `team-auth-core` 基线交给确定性 CLI，让 AI 专注写业务规则、状态流转和边界单测，PR Diff 干净得多。
+- **天然适配 AI Agent 工作流**：内置可安装的 Codex / Agent Skill，Agent 直接调用可重复执行的命令而不是即兴拼装工程；同时支持 `--style layered` 兼容老项目。
 
-这个项目的价值不是替代 AI，而是给 AI 和 agent 提供一个可复用的基础能力：确定性的、可编译验证的 Spring Boot 结构生成。
+> 简单说：**确定性骨架交给 `sg`，业务逻辑交给 AI** —— 团队新人和 Agent 都在同一套可审查、可复用的基线上工作。
 
 ## 当前产品方向
 

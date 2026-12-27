@@ -29,6 +29,27 @@ It is designed for two users at once:
 - **Engineering teams** that want every new service to start from the same reviewed, repeatable structure instead of ad hoc files.
 - **AI agents** (e.g. Codex) that need a stable, rerunnable primitive instead of one-off generation.
 
+## Why you still need this CLI in the AI era
+
+AI can generate Java files in seconds, but in Spring Boot the real cost is not
+typing speed — it is **structural drift, broken wiring, and endless compile-fix
+loops**. This CLI gives both engineers and agents a deterministic, compile-safe
+starting line:
+
+- **Prompts drift; baselines should not** — ad hoc prompting invents slightly
+  different packages, exception handlers, response envelopes, Security wiring,
+  and JPA auditing on every service. `sg new` and `sg g module` lock the team's
+  conventions into repeatable commands.
+- **Compile safety beats fast drafts** — one missing import, annotation, Maven
+  dependency, or persistence mapping wastes multiple agent turns. Every template
+  is verified via `smoke:maven` so generated projects pass `mvn compile`.
+- **Fewer tokens, cleaner reviews** — let the deterministic CLI scaffold the
+  DDD/Modulith layout and `team-auth-core` baseline so AI focuses purely on
+  business rules, invariants, and tests.
+- **Built for agent workflows** — ships with an installable Codex/Agent Skill
+  so agents invoke a reliable primitive instead of re-inventing architecture.
+  `--style layered` stays available for legacy projects.
+
 ## What it generates
 
 `sg g module User` produces a feature module organized by business boundary, not by technical layer:
