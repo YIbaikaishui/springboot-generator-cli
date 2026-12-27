@@ -5,6 +5,7 @@
 </p>
 
 <p align="center">
+  <img src="./assets/logo.svg" width="52" height="52" alt="springboot-generator-cli logo"><br>
   <img src="./assets/readme/hero.svg" width="100%" alt="SpringBoot Generator CLI — compile-safe DDD/Modulith scaffolding. Run sg new demo-app, then sg g module User." />
 </p>
 
